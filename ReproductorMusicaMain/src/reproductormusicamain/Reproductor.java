@@ -68,5 +68,18 @@ public class Reproductor {
         audio.close();
         return segundos;
     }
-}   
 
+    public long getSegundoActual() {
+        if (cancionActual == null) {
+            return 0;
+        }
+        return cancionActual.getMicrosecondPosition() / 1000000;
+    }
+
+    public boolean estaSonando() {
+        if (cancionActual == null) {
+            return false;
+        }
+        return cancionActual.isRunning();
+    }
+}
