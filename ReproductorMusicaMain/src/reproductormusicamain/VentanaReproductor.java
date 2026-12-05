@@ -145,6 +145,12 @@ public class VentanaReproductor extends JFrame {
                 accionSelect();
             }
         });
+        btnRemove.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionRemove();
+            }
+        });
 
         panelBotones.add(btnPlay);
         panelBotones.add(btnPause);
@@ -279,6 +285,27 @@ public class VentanaReproductor extends JFrame {
         guardarPlaylist();
     }
 
+    private void accionRemove() {
+        int indice = listaVisual.getSelectedIndex();
+        if (indice == -1) {
+            JOptionPane.showMessageDialog(this, "Seleccione la cancion que desea eliminar.");
+            return;
+        }
+
+        if (indice == indiceSonando) {
+            reproductor.cerrar();
+            reproduciendo = false;
+            indiceSonando = -1;
+            limpiarInfo();
+        } else if (indice < indiceSonando) {
+            indiceSonando = indiceSonando - 1;
+        }
+
+        lista.remove(indice);
+        modelo.remove(indice);
+        guardarPlaylist();
+    }
+
     private void seleccionarCancion(int indice) {
         Cancion c = lista.get(indice);
         try {
@@ -310,6 +337,15 @@ public class VentanaReproductor extends JFrame {
             lblImagen.setIcon(null);
             lblImagen.setText("Sin imagen");
         }
+    }
+
+    private void limpiarInfo() {
+        lblNombre.setText("Nombre: ");
+        lblArtista.setText("Artista: ");
+        lblGenero.setText("Genero: ");
+        lblDuracion.setText("Duracion: ");
+        lblImagen.setIcon(null);
+        lblImagen.setText("Sin imagen");
     }
 
     private String formatearTiempo(long segundos) {
