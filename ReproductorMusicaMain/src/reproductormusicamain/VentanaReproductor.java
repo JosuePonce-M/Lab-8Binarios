@@ -9,6 +9,8 @@ import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -23,10 +25,12 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class VentanaReproductor extends JFrame {
@@ -46,6 +50,8 @@ public class VentanaReproductor extends JFrame {
     private JLabel lblArtista;
     private JLabel lblGenero;
     private JLabel lblDuracion;
+    private JProgressBar barraProgreso;
+    private Timer timer;
 
     public VentanaReproductor() {
         gestor = new GestorPlaylist();
@@ -64,6 +70,14 @@ public class VentanaReproductor extends JFrame {
         crearPanelInferior();
 
         cargarPlaylist();
+
+        timer = new Timer(500, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                revisarReproduccion();
+            }
+        });
+        timer.start();
     }
 
     // VentanaInterfaz
@@ -74,6 +88,19 @@ public class VentanaReproductor extends JFrame {
         listaVisual.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         listaVisual.setFont(new Font("Arial", Font.PLAIN, 15));
 
+        listaVisual.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int indice = listaVisual.getSelectedIndex();
+                    if (indice == -1) {
+                        return;
+                    }
+                    seleccionarCancion(indice);
+                    accionPlay();
+                }
+            }
+        });
 
         JScrollPane scroll = new JScrollPane(listaVisual);
         scroll.setBorder(BorderFactory.createTitledBorder("Lista de reproduccion"));
@@ -106,6 +133,11 @@ public class VentanaReproductor extends JFrame {
 
     private void crearPanelInferior() {
         JPanel panelInferior = new JPanel(new BorderLayout(5, 5));
+
+        barraProgreso = new JProgressBar();
+        barraProgreso.setStringPainted(true);
+        barraProgreso.setString("0:00 / 0:00");
+        panelInferior.add(barraProgreso, BorderLayout.NORTH);
 
         JPanel panelBotones = new JPanel(new FlowLayout());
         JButton btnPlay = new JButton("Play");
@@ -207,6 +239,7 @@ public class VentanaReproductor extends JFrame {
     private void accionStop() {
         reproductor.stop();
         reproduciendo = false;
+        actualizarBarra();
     }
 
     private void accionSelect() {
@@ -319,6 +352,7 @@ public class VentanaReproductor extends JFrame {
         reproduciendo = false;
         listaVisual.setSelectedIndex(indice);
         mostrarInfo(c);
+        actualizarBarra();
     }
 
     private void mostrarInfo(Cancion c) {
@@ -346,6 +380,38 @@ public class VentanaReproductor extends JFrame {
         lblDuracion.setText("Duracion: ");
         lblImagen.setIcon(null);
         lblImagen.setText("Sin imagen");
+        barraProgreso.setValue(0);
+        barraProgreso.setString("0:00 / 0:00");
+    }
+
+    private void actualizarBarra() {
+        if (indiceSonando == -1) {
+            return;
+        }
+        long total = lista.get(indiceSonando).getDuracion();
+        long actual = reproductor.getSegundoActual();
+        barraProgreso.setMaximum((int) total);
+        barraProgreso.setValue((int) actual);
+        barraProgreso.setString(formatearTiempo(actual) + " / " + formatearTiempo(total));
+    }
+
+    private void revisarReproduccion() {
+        if (reproduciendo == false) {
+            return;
+        }
+        actualizarBarra();
+
+        if (reproductor.estaSonando() == false) {
+            reproduciendo = false;
+            int siguiente = indiceSonando + 1;
+            if (siguiente < lista.size()) {
+                seleccionarCancion(siguiente);
+                accionPlay();
+            } else {
+                reproductor.stop();
+                actualizarBarra();
+            }
+        }
     }
 
     private String formatearTiempo(long segundos) {
