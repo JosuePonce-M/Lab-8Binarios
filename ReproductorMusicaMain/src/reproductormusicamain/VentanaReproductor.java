@@ -6,17 +6,26 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class VentanaReproductor extends JFrame {
 
@@ -52,7 +61,7 @@ public class VentanaReproductor extends JFrame {
         crearPanelInfo();
         crearPanelInferior();
 
-        lista = new ArrayList<>();
+        cargarPlaylist();
     }
 
     // VentanaInterfaz
@@ -104,6 +113,12 @@ public class VentanaReproductor extends JFrame {
         JButton btnSelect = new JButton("Select");
         JButton btnRemove = new JButton("Remove");
 
+        btnAdd.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionAdd();
+            }
+        });
 
         panelBotones.add(btnPlay);
         panelBotones.add(btnPause);
@@ -114,6 +129,93 @@ public class VentanaReproductor extends JFrame {
         panelInferior.add(panelBotones, BorderLayout.CENTER);
 
         add(panelInferior, BorderLayout.SOUTH);
+    }
+
+    private void cargarPlaylist() {
+        try {
+            lista = gestor.cargarM();
+        } catch (IOException ex) {
+            lista = new ArrayList<>();
+            JOptionPane.showMessageDialog(this, "No se pudo leer playlist.dat: " + ex.getMessage());
+        }
+        for (int i = 0; i < lista.size(); i++) {
+            modelo.addElement(lista.get(i));
+        }
+    }
+
+    private void guardarPlaylist() {
+        try {
+            gestor.guardar(lista);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar playlist.dat: " + ex.getMessage());
+        }
+    }
+
+    private void accionAdd() {
+       
+        JFileChooser selectorAudio = new JFileChooser();
+        selectorAudio.setDialogTitle("Seleccione una cancion (.wav)");
+        selectorAudio.setFileFilter(new FileNameExtensionFilter("Audio WAV", "wav"));
+        int resultadoAudio = selectorAudio.showOpenDialog(this);
+        if (resultadoAudio == JFileChooser.CANCEL_OPTION || resultadoAudio == JFileChooser.ERROR_OPTION) {
+            return;
+        }
+        File archivoAudio = selectorAudio.getSelectedFile();
+
+       
+        long duracion;
+        try {
+            duracion = reproductor.calcularDuracion(archivoAudio.getAbsolutePath());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "El archivo no es un WAV valido.");
+            return;
+        }
+
+        
+        String nombreArchivo = archivoAudio.getName().replace(".wav", "");
+        JTextField txtNombre = new JTextField(nombreArchivo);
+        JTextField txtArtista = new JTextField();
+        JComboBox<GeneroCancion> cbGenero = new JComboBox<>(GeneroCancion.values());
+
+        JPanel formulario = new JPanel(new GridLayout(3, 2, 5, 5));
+        formulario.add(new JLabel("Nombre:"));
+        formulario.add(txtNombre);
+        formulario.add(new JLabel("Artista:"));
+        formulario.add(txtArtista);
+        formulario.add(new JLabel("Genero:"));
+        formulario.add(cbGenero);
+
+        int opcion = JOptionPane.showConfirmDialog(this, formulario, "Datos de la cancion",
+                JOptionPane.OK_CANCEL_OPTION);
+        if (opcion == JOptionPane.CANCEL_OPTION || opcion == JOptionPane.CLOSED_OPTION) {
+            return;
+        }
+
+        String nombre = txtNombre.getText().trim();
+        String artista = txtArtista.getText().trim();
+        if (nombre.isEmpty() || artista.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "El nombre y el artista son obligatorios.");
+            return;
+        }
+        GeneroCancion genero = (GeneroCancion) cbGenero.getSelectedItem();
+
+       // Imagen
+        JFileChooser selectorImagen = new JFileChooser();
+        selectorImagen.setDialogTitle("Seleccione la imagen del album");
+        selectorImagen.setFileFilter(new FileNameExtensionFilter("Imagenes", "jpg", "jpeg", "png"));
+        int resultadoImagen = selectorImagen.showOpenDialog(this);
+        if (resultadoImagen == JFileChooser.CANCEL_OPTION || resultadoImagen == JFileChooser.ERROR_OPTION) {
+            JOptionPane.showMessageDialog(this, "Debe elegir una imagen para la cancion.");
+            return;
+        }
+        String rutaImagen = selectorImagen.getSelectedFile().getAbsolutePath();
+
+        
+        Cancion nueva = new Cancion(nombre, artista, duracion, genero,
+                archivoAudio.getAbsolutePath(), rutaImagen);
+        lista.add(nueva);
+        modelo.addElement(nueva);
+        guardarPlaylist();
     }
 
 }
