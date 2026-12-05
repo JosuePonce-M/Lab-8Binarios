@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
@@ -113,10 +115,34 @@ public class VentanaReproductor extends JFrame {
         JButton btnSelect = new JButton("Select");
         JButton btnRemove = new JButton("Remove");
 
+        btnPlay.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionPlay();
+            }
+        });
+        btnPause.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionPause();
+            }
+        });
+        btnStop.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionStop();
+            }
+        });
         btnAdd.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 accionAdd();
+            }
+        });
+        btnSelect.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                accionSelect();
             }
         });
 
@@ -149,6 +175,41 @@ public class VentanaReproductor extends JFrame {
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "No se pudo guardar playlist.dat: " + ex.getMessage());
         }
+    }
+
+    private void accionPlay() {
+        if (indiceSonando == -1) {
+            int indice = listaVisual.getSelectedIndex();
+            if (indice == -1) {
+                JOptionPane.showMessageDialog(this, "Seleccione una cancion de la lista.");
+                return;
+            }
+            seleccionarCancion(indice);
+            if (indiceSonando == -1) {
+                return;
+            }
+        }
+        reproductor.play();
+        reproduciendo = true;
+    }
+
+    private void accionPause() {
+        reproductor.pause();
+        reproduciendo = false;
+    }
+
+    private void accionStop() {
+        reproductor.stop();
+        reproduciendo = false;
+    }
+
+    private void accionSelect() {
+        int indice = listaVisual.getSelectedIndex();
+        if (indice == -1) {
+            JOptionPane.showMessageDialog(this, "Seleccione una cancion de la lista.");
+            return;
+        }
+        seleccionarCancion(indice);
     }
 
     private void accionAdd() {
@@ -218,4 +279,45 @@ public class VentanaReproductor extends JFrame {
         guardarPlaylist();
     }
 
+    private void seleccionarCancion(int indice) {
+        Cancion c = lista.get(indice);
+        try {
+            reproductor.cargarcancion(c.getRutaAudio());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo cargar el audio. Revise que el archivo exista:\n"
+                    + c.getRutaAudio());
+            return;
+        }
+        indiceSonando = indice;
+        reproduciendo = false;
+        listaVisual.setSelectedIndex(indice);
+        mostrarInfo(c);
+    }
+
+    private void mostrarInfo(Cancion c) {
+        lblNombre.setText("Nombre: " + c.getNombre());
+        lblArtista.setText("Artista: " + c.getArtista());
+        lblGenero.setText("Genero: " + c.getGenero());
+        lblDuracion.setText("Duracion: " + formatearTiempo(c.getDuracion()));
+
+        File archivoImagen = new File(c.getRutaImagen());
+        if (archivoImagen.exists()) {
+            ImageIcon icono = new ImageIcon(c.getRutaImagen());
+            Image imagen = icono.getImage().getScaledInstance(250, 250, Image.SCALE_SMOOTH);
+            lblImagen.setIcon(new ImageIcon(imagen));
+            lblImagen.setText("");
+        } else {
+            lblImagen.setIcon(null);
+            lblImagen.setText("Sin imagen");
+        }
+    }
+
+    private String formatearTiempo(long segundos) {
+        long minutos = segundos / 60;
+        long resto = segundos % 60;
+        if (resto < 10) {
+            return minutos + ":0" + resto;
+        }
+        return minutos + ":" + resto;
+    }
 }
